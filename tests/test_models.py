@@ -101,6 +101,101 @@ class TestProductModel(unittest.TestCase):
         self.assertEqual(new_product.available, product.available)
         self.assertEqual(new_product.category, product.category)
 
-    #
-    # ADD YOUR TEST CASES HERE
-    #
+
+    def test_read_a_product(self):
+        """It should Read a Product"""
+        product = ProductFactory()
+        product.create()
+
+        found = Product.find(product.id)
+        self.assertIsNotNone(found)
+        self.assertEqual(found.id, product.id)
+        self.assertEqual(found.name, product.name)
+
+    def test_update_a_product(self):
+        """It should Update a Product"""
+        product = ProductFactory()
+        product.create()
+
+        product.description = "Updated description"
+        product.update()
+
+        found = Product.find(product.id)
+        self.assertEqual(found.description, "Updated description")
+
+    def test_delete_a_product(self):
+        """It should Delete a Product"""
+        product = ProductFactory()
+        product.create()
+
+        product.delete()
+
+        self.assertIsNone(Product.find(product.id))
+
+    def test_list_all_products(self):
+        """It should List All Products"""
+        ProductFactory().create()
+        ProductFactory().create()
+
+        products = Product.all()
+        self.assertEqual(len(products), 2)
+
+    def test_find_by_name(self):
+        """It should Find Products by Name"""
+        product = ProductFactory()
+        product.create()
+
+        found = Product.find_by_name(product.name).first()
+        self.assertIsNotNone(found)
+        self.assertEqual(found.id, product.id)
+
+    def test_find_by_price(self):
+        """It should Find Products by Price"""
+        product = ProductFactory()
+        product.create()
+
+        found = Product.find_by_price(product.price).first()
+        self.assertIsNotNone(found)
+        self.assertEqual(found.id, product.id)
+
+    def test_find_by_availability(self):
+        """It should Find Products by Availability"""
+        product = ProductFactory(available=True)
+        product.create()
+
+        found = Product.find_by_availability(True).first()
+        self.assertIsNotNone(found)
+        self.assertEqual(found.id, product.id)
+
+    def test_find_by_category(self):
+        """It should Find Products by Category"""
+        product = ProductFactory(category=Category.CLOTHS)
+        product.create()
+
+        found = Product.find_by_category(Category.CLOTHS).first()
+        self.assertIsNotNone(found)
+        self.assertEqual(found.id, product.id)
+
+    def test_serialize_a_product(self):
+        """It should Serialize a Product"""
+        product = ProductFactory()
+        product.create()
+
+        data = product.serialize()
+
+        self.assertEqual(data["id"], product.id)
+        self.assertEqual(data["name"], product.name)
+        self.assertEqual(data["category"], product.category.name)
+
+    def test_deserialize_a_product(self):
+        """It should Deserialize a Product"""
+        product = ProductFactory()
+        data = product.serialize()
+
+        new_product = Product()
+        new_product.deserialize(data)
+
+        self.assertEqual(new_product.name, product.name)
+        self.assertEqual(new_product.description, product.description)
+        self.assertEqual(new_product.available, product.available)
+        self.assertEqual(new_product.category, product.category)

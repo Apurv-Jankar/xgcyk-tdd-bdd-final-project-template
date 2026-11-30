@@ -163,9 +163,99 @@ class TestProductRoutes(TestCase):
         response = self.client.post(BASE_URL, data={}, content_type="plain/text")
         self.assertEqual(response.status_code, status.HTTP_415_UNSUPPORTED_MEDIA_TYPE)
 
-    #
-    # ADD YOUR TEST CASES HERE
-    #
+
+    def test_get_product_list(self):
+        """It should Get a list of Products"""
+        self._create_products(3)
+
+        response = self.client.get(BASE_URL)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.get_json()
+        self.assertEqual(len(data), 3)
+
+    def test_get_product(self):
+        """It should Get a single Product"""
+        product = self._create_products(1)[0]
+
+        response = self.client.get(f"{BASE_URL}/{product.id}")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.get_json()
+        self.assertEqual(data["id"], product.id)
+        self.assertEqual(data["name"], product.name)
+
+    def test_get_product_not_found(self):
+        """It should return 404 for a non-existent Product"""
+        response = self.client.get(f"{BASE_URL}/99999")
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_update_product(self):
+        """It should Update an existing Product"""
+        product = self._create_products(1)[0]
+        product.description = "Updated description"
+
+        response = self.client.put(
+            f"{BASE_URL}/{product.id}",
+            json=product.serialize()
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        updated = response.get_json()
+        self.assertEqual(updated["description"], "Updated description")
+
+    def test_delete_product(self):
+        """It should Delete a Product"""
+        product = self._create_products(1)[0]
+
+        response = self.client.delete(f"{BASE_URL}/{product.id}")
+
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
+        response = self.client.get(f"{BASE_URL}/{product.id}")
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_query_product_by_name(self):
+        """It should Query Products by Name"""
+        product = self._create_products(1)[0]
+
+        response = self.client.get(BASE_URL, query_string={"name": product.name})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.get_json()
+        self.assertGreaterEqual(len(data), 1)
+        self.assertEqual(data[0]["name"], product.name)
+
+    def test_query_product_by_category(self):
+        """It should Query Products by Category"""
+        product = self._create_products(1)[0]
+
+        response = self.client.get(
+            BASE_URL,
+            query_string={"category": product.category.name}
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.get_json()
+        self.assertGreaterEqual(len(data), 1)
+        self.assertEqual(data[0]["category"], product.category.name)
+
+    def test_query_product_by_availability(self):
+        """It should Query Products by Availability"""
+        product = ProductFactory(available=True)
+        response = self.client.post(BASE_URL, json=product.serialize())
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+        response = self.client.get(BASE_URL, query_string={"available": "true"})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.get_json()
+        self.assertGreaterEqual(len(data), 1)
+        self.assertTrue(data[0]["available"])
+
 
     ######################################################################
     # Utility functions
